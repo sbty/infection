@@ -28,7 +28,8 @@ Blood は early pre-alpha で、1.0 までは後方互換がない。
 1. Windows は公式の `install.ps1` を再実行する。Linux と macOS は `blood update` を使う。
 2. 同梱の `UPGRADE.md` と `api-diff.txt` を読む。置き場所は `blood guide upgrading` に書いてある。
 3. ルートと `gpu/` の両方で `blood toolchain use X.Y.Z` を実行し、`gpu/` では `blood pkg update` も実行する。
-4. `python scripts/verify.py` を実行し、壊れた箇所を直す。
-5. `python scripts/refusals.py --record` で診断ページを作り直し、差分を読む。
-6. ほかの作業を止めて `python scripts/bench.py` と `python scripts/bench_gpu.py` を順に実行する。
-7. 各ページを読み直してから、frontmatter の `blood` と `verified` を更新し、上の表に 1 行足す。
+4. `kit/template/` の `workspace.blood` と `AGENTS.md`、`kit/README.md` のバージョンを書き換える。
+5. `python scripts/verify.py` を実行し、壊れた箇所を直す。
+6. `python scripts/refusals.py --record` で診断ページを作り直し、差分を読む。
+7. ほかの作業を止めて `python scripts/bench.py` と `python scripts/bench_gpu.py` を順に実行する。
+8. 各ページを読み直してから、frontmatter の `blood` と `verified` を更新し、上の表に 1 行足す。

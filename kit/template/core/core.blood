@@ -1,0 +1,25 @@
+namespace core
+
+@derive(Copy, Eq, Show)
+pub struct Stats { lines: u64 = 0, words: u64 = 0 }
+
+pub fn count(text: str) -> Stats {
+    let out = Stats {}
+    for line in text.lines() {
+        out.lines += 1
+        for word in line.split(" ") { if !word.is_empty() { out.words += 1 } }
+    }
+    out
+}
+
+test "counts lines and words" {
+    assert count("a b\nc  d e\n") == Stats { lines: 2, words: 5 }
+    assert count("") == Stats {}
+}
+
+test "n generated words are counted as n" (seed: u64, mut t: std.Tape) {
+    let n = t.pick(50)
+    let text = ""
+    for i in 0..n { text.push(if t.pick(2) == 0 { "w " } else { "w\n" }) }
+    assert count(text).words == n
+}

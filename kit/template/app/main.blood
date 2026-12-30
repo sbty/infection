@@ -1,0 +1,41 @@
+namespace app
+
+@derive(Eq, Show)
+pub enum Error { Unreadable { path: str } }
+
+pub fn report(path: str) -> str needs { std.sys.Fs } fails { Error } {
+    let text = std.sys.Fs.read_text(path) catch {
+        std.sys.IoError { .. } | std.Malformed { .. } => fail Error.Unreadable { path: path.clone() },
+    }
+    let s = core.count(text)
+    "${s.lines} lines, ${s.words} words\n"
+}
+
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.SystemEnv, std.sys.SystemFs, std.sys.SystemStdio } {
+        let args = std.os.args()
+        if args.len() != 1 {
+            std.sys.Stdio.eprintln("usage: app FILE")
+            return 2
+        }
+        try {
+            let line = report(args[0])?
+            std.sys.Stdio.write_out(line)?
+            0
+        } catch {
+            Error.Unreadable { path } => {
+                std.sys.Stdio.eprintln("cannot read $path")
+                1
+            },
+            _ => ?,
+        }
+    }
+}
+
+test "reports a file from memory" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("a.txt", "x y\nz\n")?
+        assert report("a.txt")? == "2 lines, 3 words\n"
+        assert (try report("none.txt")).is_err()
+    }
+}

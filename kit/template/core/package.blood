@@ -1,0 +1,5 @@
+/// Pure logic. `caps: []` makes the compiler refuse files, network, clock and output here.
+Package {
+    name: "core"
+    caps: []
+}

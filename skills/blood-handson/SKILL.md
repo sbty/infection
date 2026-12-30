@@ -20,7 +20,10 @@ metadata:
 
 1. 小さく書いて `blood test <file>` を回す。全体の `blood test` は区切りで使う。
 2. 拒否されたら、最初の 1 件だけを直して再実行する。診断文の多くは、書くべき構文まで示す。
-3. 最後に `blood check`、`blood lint`、`blood test` を通す。実行ファイルがあるなら `blood build` も通す。
+3. テストが失敗したら、出力の `rerun:` の行で再現してから直す。引き継ぐときもその行を渡す。
+4. 計算は純粋な関数に、I/O は `needs` を持つ薄い外側に分ける。純粋なテストは結果が再利用される。
+5. `caps`、`needs`、`fails` を、拒否を消すためだけに広げない。
+6. 最後に `blood check`、`blood lint`、`blood test` を通す。実行ファイルがあるなら `blood build` も通す。
 
 `blood lint` は警告だけでも終了コード 1 を返す。
 テストからしか呼ばれない `pub fn` は `unwired_export` の警告になるので、公開しない関数は `priv fn` にする。

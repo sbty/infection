@@ -1,0 +1,7 @@
+/// The thin outer layer: the only member that may touch the outside world.
+Package {
+    name: "app"
+    entry: "app.main"
+    caps: [.Env, .Fs, .Stdio]
+    deps: [Dep { name: "core" }]
+}

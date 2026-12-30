@@ -16,6 +16,7 @@
 | [`refusals/`](refusals/) | AI が書きがちな誤りと正しい書き方の組 |
 | [`bench/`](bench/) | 同じ処理を Blood と Rust で書いたベンチマーク |
 | [`gpu/`](gpu/) | GPU 描画のベンチマーク（公式の `ui` パッケージを使う） |
+| [`kit/`](kit/README.md) | AI に書かせるための雛形と、編集のたびに検査するフック |
 | [`results/`](results/) | バージョンごとの計測結果 |
 | [`wiki/`](wiki/index.md) | AI に読ませる資料。確認済みのことだけを書く |
 | [`skills/blood-handson/`](skills/blood-handson/SKILL.md) | エージェント用の skill |
@@ -31,7 +32,15 @@ python scripts/bench.py      # 計測する（約 1 分。ほかの作業を止�
 python scripts/bench_gpu.py  # GPU を計測する（Windows のみ、約 30 秒）
 ```
 
-## skill を使う
+## 新しいプロジェクトを始める
+
+```sh
+python kit/new.py ../my-tool
+```
+
+検査フック、権限を分けた構成、skill が入ったワークスペースができる。詳細は [kit/README.md](kit/README.md) にある。
+
+## skill だけを使う
 
 `skills/blood-handson` を、エージェントが読む skill フォルダーにコピーする。Claude Code なら次のとおり。
 
