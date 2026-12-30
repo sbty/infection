@@ -1,0 +1,44 @@
+app に、ファイルの頻出語を報告する関数を足してください。
+
+- `pub fn top_report(path: str, n: u64) -> str needs { std.sys.Fs } fails { Error }`: ファイルを読み、空白と改行で区切った語のうち、出現回数の多い順に最大 `n` 件を `"語 回数\n"` の形で並べて返す。回数が同じなら語の昇順。大文字と小文字は区別する。読めないときは既存の `report` と同じ失敗にする
+- 語を数えて並べる計算は `core` に置く
+
+自分でもテストを書き、最後に検査とテストを通してください。
+--- hidden app
+namespace app
+
+test "hidden top report" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("t.txt", "b a  c\na b\nd a\n")?
+        assert top_report("t.txt", 2)? == "a 3\nb 2\n"
+        assert top_report("t.txt", 9)? == "a 3\nb 2\nc 1\nd 1\n"
+        assert top_report("t.txt", 0)? == ""
+        assert (try top_report("none.txt", 1)).is_err()
+    }
+}
+--- solution app
+namespace app
+
+priv fn words(text: str) -> Vec<(str, u64)> {
+    let m = std.Map.new<str, u64>()
+    for line in text.lines() {
+        for w in line.split(" ") {
+            if w.is_empty() { continue }
+            let n = m.get(w) ?? 0
+            m.insert(w.clone(), n + 1)
+        }
+    }
+    let out = m.entries()
+    out.sort_by { (a: (str, u64), b: (str, u64)) -> Ordering => if a.1 == b.1 { a.0.cmp(b.0) } else { b.1.cmp(a.1) } }
+    out
+}
+
+pub fn top_report(path: str, n: u64) -> str needs { std.sys.Fs } fails { Error } {
+    let text = std.sys.Fs.read_text(path) catch {
+        std.sys.IoError { .. } | std.Malformed { .. } => fail Error.Unreadable { path: path.clone() },
+    }
+    let out = ""
+    let ws = words(text)
+    for i in 0..std.num.min(n, ws.len()) { out.push("${ws[i].0} ${ws[i].1}\n") }
+    out
+}

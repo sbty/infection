@@ -1,0 +1,90 @@
+core に整数の四則演算の評価器を足してください。
+
+- `pub enum EvalError { Syntax, DivideByZero }`: `Copy`、`Eq`、`Show` を導出する
+- `pub fn eval(text: str) -> i64 fails { EvalError }`: 10 進の非負整数、`+ - * /`、丸括弧、空白を扱う。`*` と `/` を優先し、左結合とする。除算は 0 方向への切り捨て。単項の符号は扱わず、`Syntax` で失敗する。空の入力や余分な文字も `Syntax`。桁あふれは考えなくてよい
+
+自分でもテストを書き、最後に検査とテストを通してください。
+--- hidden core
+namespace core
+
+test "hidden eval values" {
+    assert eval("1 + 2 * 3")? == 7
+    assert eval("(1+2)*3")? == 9
+    assert eval("10 - 4 - 3")? == 3
+    assert eval("100/5/2")? == 10
+    assert eval(" 2*(3-(4-5)) ")? == 8
+    assert eval("(1-8)/2")? == -3
+}
+
+test "hidden eval errors" {
+    assert (try eval("1/0")) is .Err(.DivideByZero)
+    assert (try eval("")) is .Err(.Syntax)
+    assert (try eval("1 2")) is .Err(.Syntax)
+    assert (try eval("(1")) is .Err(.Syntax)
+    assert (try eval("1)")) is .Err(.Syntax)
+    assert (try eval("-1")) is .Err(.Syntax)
+    assert (try eval("1+")) is .Err(.Syntax)
+}
+--- solution core
+namespace core
+
+@derive(Copy, Eq, Show)
+pub enum EvalError { Syntax, DivideByZero }
+
+priv fn peek(b: [u8], mut at: u64) -> u8 {
+    while at < b.len() && b[at] == ' ' { at += 1 }
+    if at < b.len() { b[at] } else { 0 }
+}
+
+priv fn atom(b: [u8], mut at: u64) -> i64 fails { EvalError } {
+    let c = peek(b, mut at)
+    if c == '(' {
+        at += 1
+        let v = expr(b, mut at)?
+        if peek(b, mut at) != ')' { fail EvalError.Syntax }
+        at += 1
+        return v
+    }
+    if c < '0' || c > '9' { fail EvalError.Syntax }
+    let v: i64 = 0
+    while at < b.len() && b[at] >= '0' && b[at] <= '9' {
+        v = v * 10 + (b[at] - '0').to_i64()
+        at += 1
+    }
+    v
+}
+
+priv fn term(b: [u8], mut at: u64) -> i64 fails { EvalError } {
+    let v = atom(b, mut at)?
+    while true {
+        let c = peek(b, mut at)
+        if c != '*' && c != '/' { break }
+        at += 1
+        let r = atom(b, mut at)?
+        if c == '*' { v = v * r } else {
+            if r == 0 { fail EvalError.DivideByZero }
+            v = v / r
+        }
+    }
+    v
+}
+
+priv fn expr(b: [u8], mut at: u64) -> i64 fails { EvalError } {
+    let v = term(b, mut at)?
+    while true {
+        let c = peek(b, mut at)
+        if c != '+' && c != '-' { break }
+        at += 1
+        let r = term(b, mut at)?
+        v = if c == '+' { v + r } else { v - r }
+    }
+    v
+}
+
+pub fn eval(text: str) -> i64 fails { EvalError } {
+    let at: u64 = 0
+    let b: [u8] = text
+    let v = expr(b, mut at)?
+    if peek(b, mut at) != 0 { fail EvalError.Syntax }
+    v
+}

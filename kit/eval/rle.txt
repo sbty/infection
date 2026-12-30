@@ -1,0 +1,59 @@
+core に連長圧縮を足してください。
+
+- `pub fn encode(text: str) -> str`: 同じ ASCII 英字の連続を「文字 + 個数」にする。`"aaab"` は `"a3b1"`、空文字列は空文字列
+- `pub fn decode(text: str) -> str fails { std.Malformed }`: その逆。文字の後に個数がない、個数が 0、先頭が数字のときは `std.Malformed` で失敗する。個数は 2 桁以上もありうる
+
+自分でもテストを書き、最後に検査とテストを通してください。
+--- hidden core
+namespace core
+
+test "hidden rle encode" {
+    assert encode("") == ""
+    assert encode("aaab") == "a3b1"
+    assert encode("aaaaaaaaaaaaB") == "a12B1"
+    assert encode("aba") == "a1b1a1"
+}
+
+test "hidden rle decode" {
+    assert decode("")? == ""
+    assert decode("a12b1")? == "aaaaaaaaaaaab"
+    assert (try decode("a")).is_err()
+    assert (try decode("a0")).is_err()
+    assert (try decode("3a")).is_err()
+    assert (try decode("a1b")).is_err()
+}
+--- solution core
+namespace core
+
+pub fn encode(text: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let b: [u8] = text
+    let i: u64 = 0
+    while i < b.len() {
+        let j = i
+        while j < b.len() && b[j] == b[i] { j += 1 }
+        out.push_byte(b[i])
+        out.push_u64(j - i)
+        i = j
+    }
+    out.to_str() ?? ""
+}
+
+pub fn decode(text: str) -> str fails { std.Malformed } {
+    let out = std.bytes.Bytes.new()
+    let b: [u8] = text
+    let i: u64 = 0
+    while i < b.len() {
+        let c = b[i]
+        if c >= '0' && c <= '9' { fail std.Malformed { at: i } }
+        i += 1
+        let n: u64 = 0
+        while i < b.len() && b[i] >= '0' && b[i] <= '9' {
+            n = n * 10 + (b[i] - '0').to_u64()
+            i += 1
+        }
+        if n == 0 { fail std.Malformed { at: i } }
+        for k in 0..n { out.push_byte(c) }
+    }
+    out.to_str()?
+}
