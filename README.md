@@ -55,3 +55,7 @@ cp -r skills/blood-handson ~/.claude/skills/
 ## バージョンを上げる
 
 手順は [wiki/versions.md](wiki/versions.md) にある。
+
+## ライセンス
+
+[MIT](LICENSE)
