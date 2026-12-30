@@ -1,0 +1,6 @@
+title: `Some(x)` を裸で書く
+expect: unbound_name
+--- bad
+pub fn f() -> Option<u64> { Some(1) }
+--- good
+pub fn f() -> Option<u64> { .Some(1) }

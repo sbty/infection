@@ -1,0 +1,14 @@
+title: Rust の `let mut` を書く
+expect: old_syntax
+--- bad
+pub fn f() -> u64 {
+    let mut n: u64 = 0
+    n += 1
+    n
+}
+--- good
+pub fn f() -> u64 {
+    let n: u64 = 0
+    n += 1
+    n
+}

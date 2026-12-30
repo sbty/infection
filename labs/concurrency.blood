@@ -1,0 +1,24 @@
+/// Lab 04: structured concurrency, tested in virtual time.
+namespace infection.labs.concurrency
+
+priv fn squares(items: [u64]) -> Vec<u64> needs { std.tasks.Tasks } {
+    std.tasks.par_map(items) { x => x * x }
+}
+
+test "race returns the first result" {
+    provide { std.tasks.Tasks.Deterministic } {
+        let source = race {
+            { std.tasks.sleep(std.time.millis(40))?; "primary" },
+            { std.tasks.sleep(std.time.millis(10))?; "replica" },
+        }
+        assert source == "replica"
+    }
+}
+
+test "par_map keeps input order on OS threads" {
+    provide { std.tasks.PoolTasks } {
+        let xs: Vec<u64> = [3, 1, 2]
+        let ys = squares(xs)
+        assert ys[0] == 9 && ys[1] == 1 && ys[2] == 4
+    }
+}

@@ -1,0 +1,16 @@
+/// Lab 05: `@derive` generates JSON at compile time.
+namespace infection.labs.derive_json
+
+@derive(std.Json, Eq, Show)
+pub struct Reading { sensor: str, value: i64, tags: Vec<str> }
+
+test "round trip" {
+    let r = Reading { sensor: "s1", value: -4, tags: ["lab", "raw"] }
+    let text = std.json.encode(r)
+    assert text == r#"{"sensor":"s1","value":-4,"tags":["lab","raw"]}"#
+    assert std.json.decode<Reading>(text)? == r
+}
+
+test "malformed input is a typed failure" {
+    assert (try std.json.decode<Reading>("{")).is_err()
+}

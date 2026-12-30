@@ -1,0 +1,159 @@
+/// Same workloads as bench/rival.rs. Prints TSV: name, median_ns, min_ns, checksum.
+namespace infection.bench
+
+pub const RUNS: u64 = 5
+
+@overflow(wrap)
+pub fn next(x: u64) -> u64 { x * 6364136223846793005 + 1442695040888963407 }
+
+pub fn sieve(n: u64) -> u64 {
+    let composite = std.Vec.filled<bool>(n + 1, false)
+    let count: u64 = 0
+    for i in 2..=n {
+        if !composite[i] {
+            count += 1
+            let j = i * i
+            while j <= n {
+                composite[j] = true
+                j += i
+            }
+        }
+    }
+    count
+}
+
+pub fn matmul(n: u64) -> u64 {
+    let a = std.Vec.filled<f64>(n * n, 0.0)
+    let b = std.Vec.filled<f64>(n * n, 0.0)
+    let c = std.Vec.filled<f64>(n * n, 0.0)
+    for i in 0..n * n {
+        a[i] = (i % 7).to_f64()
+        b[i] = (i % 5).to_f64()
+    }
+    for i in 0..n {
+        for k in 0..n {
+            let x = a[i * n + k]
+            for j in 0..n { c[i * n + j] = c[i * n + j] + x * b[k * n + j] }
+        }
+    }
+    let sum: f64 = 0.0
+    for x in c { sum = sum + x }
+    sum.to_u64()
+}
+
+fn random(n: u64) -> Vec<u64> {
+    let v = std.Vec.with_capacity<u64>(n)
+    let x: u64 = 42
+    for i in 0..n {
+        x = next(x)
+        v.push(x >> 20)
+    }
+    v
+}
+
+pub fn sort_stable(n: u64) -> u64 {
+    let v = random(n)
+    v.sort()
+    v[0] ^ v[n / 2] ^ v[n - 1]
+}
+
+pub fn sort_unstable(n: u64) -> u64 {
+    let v = random(n)
+    v.sort_unstable()
+    v[0] ^ v[n / 2] ^ v[n - 1]
+}
+
+pub fn map_count(n: u64) -> u64 {
+    let m = std.Map.new<u64, u64>()
+    let x: u64 = 42
+    for i in 0..n {
+        x = next(x)
+        let key = (x >> 33) % 100000
+        let old = if m.get_view(key) is .Some(v) { v } else { 0 }
+        m.insert(key, old + 1)
+    }
+    m.len() * 1000 + (m.get(7) ?? 0)
+}
+
+pub fn text(n: u64) -> u64 {
+    let out = std.bytes.Bytes.new()
+    for i in 0..n {
+        out.push_u64(i)
+        out.push_byte('\n')
+    }
+    let lines: u64 = 0
+    for b in out.view_of() { if b == '\n' { lines += 1 } }
+    out.len() + lines
+}
+
+/// Total Collatz steps for the 1000 numbers of one block.
+pub fn collatz(block: u64) -> u64 {
+    let steps: u64 = 0
+    for i in 1..=1000 {
+        let x = block * 1000 + i
+        while x != 1 {
+            x = if x % 2 == 0 { x / 2 } else { 3 * x + 1 }
+            steps += 1
+        }
+    }
+    steps
+}
+
+pub fn collatz_serial(blocks: u64) -> u64 {
+    let sum: u64 = 0
+    for b in 0..blocks { sum += collatz(b) }
+    sum
+}
+
+pub fn collatz_parallel(blocks: u64) -> u64 needs { std.tasks.Tasks } {
+    let ids: Vec<u64> = []
+    for b in 0..blocks { ids.push(b) }
+    let sum: u64 = 0
+    let parts = std.tasks.par_map_dynamic(ids, 8) { b => collatz(b) }
+    for s in parts { sum += s }
+    sum
+}
+
+fn measure(name: str, run: () -> u64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let times: Vec<u64> = []
+    let sum = run().black_box()
+    for i in 0..RUNS {
+        let start = std.perf.now_ns()
+        let got = run().black_box()
+        times.push(std.perf.now_ns() - start)
+        assert got == sum
+    }
+    times.sort()
+    std.sys.Stdio.write_out("$name\t${times[RUNS / 2]}\t${times[0]}\t$sum\n")?
+}
+
+pub fn main() fails { std.sys.IoError } {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        measure("sieve_5m") { sieve(5000000u64.black_box()) }?
+        measure("matmul_300") { matmul(300u64.black_box()) }?
+        measure("sort_stable_1m") { sort_stable(1000000u64.black_box()) }?
+        measure("sort_unstable_1m") { sort_unstable(1000000u64.black_box()) }?
+        measure("map_1m") { map_count(1000000u64.black_box()) }?
+        measure("text_1m") { text(1000000u64.black_box()) }?
+        measure("collatz_serial") { collatz_serial(1000u64.black_box()) }?
+        let n: u64 = 1000
+        let sum = collatz_parallel(n)
+        let times: Vec<u64> = []
+        for i in 0..RUNS {
+            let start = std.perf.now_ns()
+            let got = collatz_parallel(n.black_box())
+            times.push(std.perf.now_ns() - start)
+            assert got == sum
+        }
+        times.sort()
+        std.sys.Stdio.write_out("collatz_parallel\t${times[RUNS / 2]}\t${times[0]}\t$sum\n")?
+    }
+}
+
+test "workloads on small inputs" {
+    assert sieve(100) == 25
+    assert collatz(0) == 59542
+    assert text(10) == 30
+    assert sort_stable(1000) == sort_unstable(1000)
+    assert collatz_serial(3) == collatz(0) + collatz(1) + collatz(2)
+}

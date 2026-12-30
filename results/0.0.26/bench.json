@@ -1,0 +1,130 @@
+{
+  "env": {
+    "date": "2026-12-30",
+    "blood": "blood 0.0.26 (#2be6ca2d, store vintage #33f2e756)",
+    "rustc": "rustc 1.94.1 (e408947bf 2026-03-25)",
+    "rust_flags": "-O -C overflow-checks=yes -C target-cpu=x86-64-v3",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics",
+    "threads": 12,
+    "rounds": 7
+  },
+  "runtime": [
+    {
+      "name": "sieve_5m",
+      "blood_ms": 11.3824,
+      "rust_ms": 11.2036,
+      "blood_range": [
+        9.2534,
+        12.3239
+      ],
+      "rust_range": [
+        9.829,
+        14.1321
+      ]
+    },
+    {
+      "name": "matmul_300",
+      "blood_ms": 3.7289,
+      "rust_ms": 3.4395,
+      "blood_range": [
+        3.4275,
+        4.0134
+      ],
+      "rust_range": [
+        3.0573,
+        4.2328
+      ]
+    },
+    {
+      "name": "sort_stable_1m",
+      "blood_ms": 115.8891,
+      "rust_ms": 25.7391,
+      "blood_range": [
+        79.2508,
+        135.0584
+      ],
+      "rust_range": [
+        23.4958,
+        29.1043
+      ]
+    },
+    {
+      "name": "sort_unstable_1m",
+      "blood_ms": 11.7974,
+      "rust_ms": 17.0095,
+      "blood_range": [
+        10.8548,
+        13.9448
+      ],
+      "rust_range": [
+        16.2126,
+        20.3985
+      ]
+    },
+    {
+      "name": "map_1m",
+      "blood_ms": 27.4085,
+      "rust_ms": 38.753,
+      "blood_range": [
+        23.8074,
+        34.0426
+      ],
+      "rust_range": [
+        33.9307,
+        54.3039
+      ]
+    },
+    {
+      "name": "text_1m",
+      "blood_ms": 10.5982,
+      "rust_ms": 31.211,
+      "blood_range": [
+        9.4722,
+        12.825
+      ],
+      "rust_range": [
+        30.1329,
+        39.894
+      ]
+    },
+    {
+      "name": "collatz_serial",
+      "blood_ms": 168.4477,
+      "rust_ms": 192.8723,
+      "blood_range": [
+        162.3281,
+        180.4496
+      ],
+      "rust_range": [
+        185.9612,
+        211.6846
+      ]
+    },
+    {
+      "name": "collatz_parallel",
+      "blood_ms": 22.2959,
+      "rust_ms": 28.1145,
+      "blood_range": [
+        19.3409,
+        23.1421
+      ],
+      "rust_range": [
+        24.3751,
+        29.8368
+      ]
+    }
+  ],
+  "binary_bytes": {
+    "blood": 442880,
+    "rust": 205312
+  },
+  "toolchain_ms": {
+    "check: empty store": 1112.1511000092141,
+    "test: first run": 3279.25670001423,
+    "check: after adding one function": 1239.8495000088587,
+    "test: after adding one function": 1831.7252499982715,
+    "check: nothing changed": 173.02274995017797,
+    "test: nothing changed": 1737.7265999675728
+  }
+}

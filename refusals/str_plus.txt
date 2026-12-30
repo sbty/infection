@@ -1,0 +1,6 @@
+title: `+` で文字列を連結する
+expect: invalid_operator
+--- bad
+pub fn f(a: str, b: str) -> str { a + b }
+--- good
+pub fn f(a: str, b: str) -> str { "$a$b" }

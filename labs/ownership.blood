@@ -1,0 +1,50 @@
+/// Lab 01: borrow / mut / move, and what a clone costs.
+namespace infection.labs.ownership
+
+pub struct Item { name: str, qty: u64 = 1 }
+
+/// Bare parameter: a read borrow. The caller keeps the value.
+priv fn total(items: [Item]) -> u64 {
+    let sum: u64 = 0
+    for item in items { sum += item.qty }
+    sum
+}
+
+/// `mut`: an exclusive borrow. Call sites write `restock(mut items)`.
+priv fn restock(mut items: Vec<Item>, by: u64) {
+    for item in mut items { item.qty += by }
+}
+
+/// `move`: takes ownership. Call sites write `into_names(move items)`.
+priv fn into_names(move items: Vec<Item>) -> Vec<str> {
+    let names: Vec<str> = []
+    for item in move items {
+        let Item { name, .. } = move item
+        names.push(move name)
+    }
+    names
+}
+
+/// Returns a view into `s`: no allocation and no lifetime annotation.
+priv fn first_word(s: str) -> view str {
+    let end = s.find(" ") ?? s.len()
+    s[0..end]
+}
+
+test "bare borrows, mut edits, move consumes" {
+    let items: Vec<Item> = [Item { name: "a" }, Item { name: "b", qty: 4 }]
+    assert total(items) == 5
+    restock(mut items, 10)
+    assert total(items) == 25
+    let names = into_names(move items)
+    assert names.len() == 2 && names[1] == "b"
+}
+
+test "a view of a borrowed str does not allocate" {
+    let text = "hemoglobin carries oxygen around the body"
+    let before = std.perf.heap_allocs()
+    let word = first_word(text)
+    let after = std.perf.heap_allocs()
+    assert word == "hemoglobin"
+    assert after == before
+}

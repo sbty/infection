@@ -1,0 +1,14 @@
+/// Lab 03: seeded property tests. The runner shrinks failing inputs.
+namespace infection.labs.properties
+
+priv fn page_count(rows: u64, per_page: u64) -> u64 requires per_page > 0 {
+    rows / per_page + (if rows % per_page == 0 { 0 } else { 1 })
+}
+
+test "all rows fit on the pages, with no spare page" (seed: u64, mut t: std.Tape) {
+    let rows = t.pick(1000)
+    let per_page = t.pick(50) + 1
+    let pages = page_count(rows, per_page)
+    assert pages * per_page >= rows
+    assert pages == 0 || (pages - 1) * per_page < rows
+}

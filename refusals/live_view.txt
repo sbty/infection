@@ -1,0 +1,14 @@
+title: ビューが生きている間に元を書き換える
+expect: live_view
+--- bad
+pub fn f(mut v: Vec<str>) -> u64 {
+    let first = v[0]
+    v.push("x")
+    first.len()
+}
+--- good
+pub fn f(mut v: Vec<str>) -> u64 {
+    let first = v[0].clone()
+    v.push("x")
+    first.len()
+}

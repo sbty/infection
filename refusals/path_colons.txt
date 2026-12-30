@@ -1,0 +1,6 @@
+title: パス区切りに `::` を使う
+expect: syntax_error
+--- bad
+pub fn f() -> Vec<u64> { Vec::new() }
+--- good
+pub fn f() -> Vec<u64> { Vec.new() }

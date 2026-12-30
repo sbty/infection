@@ -1,0 +1,6 @@
+title: `as` で型変換する
+expect: syntax_error
+--- bad
+pub fn f(x: u32) -> u64 { x as u64 }
+--- good
+pub fn f(x: u32) -> u64 { x.to_u64() }

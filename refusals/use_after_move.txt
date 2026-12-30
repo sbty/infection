@@ -1,0 +1,16 @@
+title: move した値をもう一度使う
+expect: use_after_move
+--- bad
+pub fn eat(move v: Vec<u64>) -> u64 { v.len() }
+pub fn f() -> u64 {
+    let v: Vec<u64> = [1]
+    let n = eat(move v)
+    n + v.len()
+}
+--- good
+pub fn eat(move v: Vec<u64>) -> u64 { v.len() }
+pub fn f() -> u64 {
+    let v: Vec<u64> = [1]
+    let n = v.len()
+    n + eat(move v)
+}

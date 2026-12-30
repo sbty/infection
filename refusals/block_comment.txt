@@ -1,0 +1,8 @@
+title: `/* */` コメントを使う
+expect: syntax_error
+--- bad
+/* one */
+pub fn f() -> u64 { 1 }
+--- good
+// one
+pub fn f() -> u64 { 1 }

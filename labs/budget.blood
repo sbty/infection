@@ -1,0 +1,16 @@
+/// Lab 06: enforce "this path does not allocate" as a test.
+namespace infection.labs.budget
+
+priv fn checksum(data: [u8]) -> u64 {
+    let h: u64 = 0
+    for b in data { h = h.wrapping_mul(31).wrapping_add(b.to_u64()) }
+    h
+}
+
+@budget(max_heap_allocs: 0)
+priv fn checksum_without_alloc(data: [u8]) -> u64 { checksum(data) }
+
+test "the hot path stays allocation free" {
+    let data = std.bytes.of_str("abc")
+    assert checksum_without_alloc(data) == 96354
+}

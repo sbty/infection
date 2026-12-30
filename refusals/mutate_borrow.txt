@@ -1,0 +1,6 @@
+title: 読み取り借用の引数を書き換える
+expect: cannot_mutate_immutable_borrow
+--- bad
+pub fn f(v: Vec<u64>) { v.push(1) }
+--- good
+pub fn f(mut v: Vec<u64>) { v.push(1) }

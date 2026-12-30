@@ -1,0 +1,6 @@
+title: `needs` を宣言せずに I/O を呼ぶ
+expect: service_wiring
+--- bad
+pub fn f() -> bool fails { std.sys.IoError } { std.sys.Fs.exists("a")? }
+--- good
+pub fn f() -> bool needs { std.sys.Fs } fails { std.sys.IoError } { std.sys.Fs.exists("a")? }

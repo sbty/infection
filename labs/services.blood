@@ -1,0 +1,32 @@
+/// Lab 02: `needs` / `provide` make I/O replaceable, `fails` makes errors typed.
+namespace infection.labs.services
+
+@derive(Copy, Eq, Show)
+pub enum ConfigError { Missing, Invalid }
+
+priv fn page_size(path: str) -> u64 needs { std.sys.Fs } fails { ConfigError } {
+    let text = std.sys.Fs.read_text(path) catch {
+        std.sys.IoError { .. } => fail ConfigError.Missing,
+        std.Malformed { .. } => fail ConfigError.Invalid,
+    }
+    let n = std.num.parse_u64(text.trim()) catch {
+        std.Malformed { .. } => fail ConfigError.Invalid,
+        std.Overflow { .. } => fail ConfigError.Invalid,
+    }
+    n
+}
+
+test "reads from an in-memory file system" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("page.txt", "50\n")?
+        assert page_size("page.txt")? == 50
+    }
+}
+
+test "each failure is a distinct value" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("bad.txt", "many")?
+        assert (try page_size("none.txt")) is .Err(.Missing)
+        assert (try page_size("bad.txt")) is .Err(.Invalid)
+    }
+}

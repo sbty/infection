@@ -1,0 +1,6 @@
+title: クロージャを `|x|` で書く
+expect: accepted
+--- bad
+pub fn f(xs: Vec<u64>) -> Vec<u64> { xs.map(|x| x + 1) }
+--- good
+pub fn f(xs: Vec<u64>) -> Vec<u64> { xs.map { x => x + 1 } }

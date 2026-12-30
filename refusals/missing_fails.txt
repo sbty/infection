@@ -1,0 +1,6 @@
+title: `fails` を宣言せずに `?` で伝播する
+expect: unhandled_failure
+--- bad
+pub fn f(s: str) -> u64 { std.num.parse_u64(s)? }
+--- good
+pub fn f(s: str) -> u64 fails { std.Malformed, std.Overflow } { std.num.parse_u64(s)? }

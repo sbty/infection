@@ -1,0 +1,6 @@
+title: `len` をフィールドとして読む
+expect: unknown_field
+--- bad
+pub fn f(xs: Vec<u64>) -> u64 { xs.len }
+--- good
+pub fn f(xs: Vec<u64>) -> u64 { xs.len() }

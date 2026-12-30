@@ -1,0 +1,15 @@
+title: `for` の見出しに末尾クロージャを裸で書く
+expect: syntax_error
+--- bad
+pub fn f(xs: Vec<u64>) -> u64 {
+    let n: u64 = 0
+    for x in xs.map { x => x + 1 } { n += x }
+    n
+}
+--- good
+pub fn f(xs: Vec<u64>) -> u64 {
+    let n: u64 = 0
+    let ys = xs.map { x => x + 1 }
+    for x in ys { n += x }
+    n
+}

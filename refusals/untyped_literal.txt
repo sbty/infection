@@ -1,0 +1,6 @@
+title: 型の決まらないリテラルにメソッドを呼ぶ
+expect: untyped_literal
+--- bad
+pub fn f() -> u64 { 5.black_box() }
+--- good
+pub fn f() -> u64 { 5u64.black_box() }
