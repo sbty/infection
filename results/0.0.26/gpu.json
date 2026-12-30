@@ -1,0 +1,39 @@
+{
+  "env": {
+    "date": "2026-12-30",
+    "blood": "blood 0.0.26 (#2be6ca2d, store vintage #33f2e756)",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics",
+    "adapters": "AMD Radeon(TM) Graphics 31.0.12044.37003, NVIDIA GeForce RTX 4050 Laptop GPU 32.0.15.9579",
+    "rounds": 3
+  },
+  "frames": [
+    {
+      "triangles": 0,
+      "lit_pixels": 0,
+      "build_ms": 0.0088,
+      "gpu_ms": 0.6407,
+      "warp_ms": 0.6622
+    },
+    {
+      "triangles": 1000,
+      "lit_pixels": 528120,
+      "build_ms": 0.1151,
+      "gpu_ms": 1.2316,
+      "warp_ms": 21.8226
+    },
+    {
+      "triangles": 10000,
+      "lit_pixels": 961979,
+      "build_ms": 0.9909,
+      "gpu_ms": 8.1559,
+      "warp_ms": 200.6391
+    },
+    {
+      "triangles": 100000,
+      "lit_pixels": 981096,
+      "build_ms": 9.6249,
+      "gpu_ms": 66.6102
+    }
+  ]
+}

@@ -120,7 +120,51 @@ fn collatz_serial(blocks: u64) -> u64 {
     sum
 }
 
-fn collatz_parallel(blocks: u64) -> u64 {
+const WIDTH: u64 = 640;
+const HEIGHT: u64 = 360;
+
+fn distance(x: f32, y: f32, z: f32) -> f32 {
+    let mut d = y + 1.0;
+    for i in 0..3u64 {
+        let dx = x - (i as f32 - 1.0) * 2.0;
+        let dz = z - 6.0;
+        d = d.min((dx * dx + y * y + dz * dz).sqrt() - 1.0);
+    }
+    d
+}
+
+fn march_row(row: u64) -> u64 {
+    let mut sum = 0;
+    let v = 0.5 - row as f32 / HEIGHT as f32;
+    for col in 0..WIDTH {
+        let u = (col as f32 / WIDTH as f32 - 0.5) * 16.0 / 9.0;
+        let inv = 1.0 / (u * u + v * v + 1.0).sqrt();
+        let mut t = 0.0f32;
+        let mut steps = 0u64;
+        while steps < 96 {
+            let d = distance(u * inv * t, v * inv * t, inv * t);
+            if d < 0.001 || t > 40.0 {
+                break;
+            }
+            t += d;
+            steps += 1;
+        }
+        let shade = (255.0 / (1.0 + t * 0.2)) as u64;
+        sum += shade * (col + 1);
+    }
+    sum
+}
+
+fn march_serial(rows: u64) -> u64 {
+    let mut sum = 0;
+    for r in 0..rows {
+        sum += march_row(r) * (r + 1);
+    }
+    sum
+}
+
+/// Sums `work(i)` for i in 0..n on every core, handing out 8 items at a time.
+fn parallel(n: u64, work: impl Fn(u64) -> u64 + Sync) -> u64 {
     let cursor = AtomicU64::new(0);
     let sum = AtomicU64::new(0);
     let threads = std::thread::available_parallelism().unwrap().get();
@@ -128,11 +172,11 @@ fn collatz_parallel(blocks: u64) -> u64 {
         for _ in 0..threads {
             s.spawn(|| loop {
                 let start = cursor.fetch_add(8, Ordering::Relaxed);
-                if start >= blocks {
+                if start >= n {
                     break;
                 }
-                for b in start..(start + 8).min(blocks) {
-                    sum.fetch_add(collatz(b), Ordering::Relaxed);
+                for b in start..(start + 8).min(n) {
+                    sum.fetch_add(work(b), Ordering::Relaxed);
                 }
             });
         }
@@ -161,5 +205,7 @@ fn main() {
     measure("map_1m", || map_count(black_box(1_000_000)));
     measure("text_1m", || text(black_box(1_000_000)));
     measure("collatz_serial", || collatz_serial(black_box(1000)));
-    measure("collatz_parallel", || collatz_parallel(black_box(1000)));
+    measure("raymarch_serial", || march_serial(black_box(HEIGHT)));
+    measure("collatz_parallel", || parallel(black_box(1000), collatz));
+    measure("raymarch_parallel", || parallel(black_box(HEIGHT), |r| march_row(r) * (r + 1)));
 }

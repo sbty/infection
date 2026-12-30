@@ -34,4 +34,4 @@ rerun: blood test --replay bt1_6_p.fits_0_1 --engine vm
 
 ## まだ試していないもの
 
-`verify` によるモデル検査、WebAssembly、FFI、`ui`、外部パッケージ、Linux と macOS での動作。
+`verify` によるモデル検査、WebAssembly、FFI、`ui` のウィンドウと操作、Linux と macOS での動作。

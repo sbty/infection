@@ -114,6 +114,56 @@ pub fn collatz_parallel(blocks: u64) -> u64 needs { std.tasks.Tasks } {
     sum
 }
 
+pub const WIDTH: u64 = 640
+pub const HEIGHT: u64 = 360
+
+/// Distance from a point to three spheres standing on the plane y = -1.
+priv fn distance(x: f32, y: f32, z: f32) -> f32 {
+    let d = y + 1.0
+    for i in 0..3u64 {
+        let dx = x - (i.to_f32() - 1.0) * 2.0
+        let dz = z - 6.0
+        d = std.num.min(d, std.f32.sqrt(dx * dx + y * y + dz * dz) - 1.0)
+    }
+    d
+}
+
+/// Ray-marches one row and returns the sum of its 8-bit pixels weighted by column.
+pub fn march_row(row: u64) -> u64 {
+    let sum: u64 = 0
+    let v = 0.5 - row.to_f32() / HEIGHT.to_f32()
+    for col in 0..WIDTH {
+        let u = (col.to_f32() / WIDTH.to_f32() - 0.5) * 16.0 / 9.0
+        let inv = 1.0 / std.f32.sqrt(u * u + v * v + 1.0)
+        let t: f32 = 0.0
+        let steps: u64 = 0
+        while steps < 96 {
+            let d = distance(u * inv * t, v * inv * t, inv * t)
+            if d < 0.001 || t > 40.0 { break }
+            t = t + d
+            steps += 1
+        }
+        let shade = (255.0 / (1.0 + t * 0.2)).to_u64()
+        sum += shade * (col + 1)
+    }
+    sum
+}
+
+pub fn march_serial(rows: u64) -> u64 {
+    let sum: u64 = 0
+    for r in 0..rows { sum += march_row(r) * (r + 1) }
+    sum
+}
+
+pub fn march_parallel(rows: u64) -> u64 needs { std.tasks.Tasks } {
+    let ids: Vec<u64> = []
+    for r in 0..rows { ids.push(r) }
+    let parts = std.tasks.par_map_dynamic(ids, 8) { r => march_row(r) * (r + 1) }
+    let sum: u64 = 0
+    for s in parts { sum += s }
+    sum
+}
+
 fn measure(name: str, run: () -> u64) needs { std.sys.Stdio } fails { std.sys.IoError } {
     let times: Vec<u64> = []
     let sum = run().black_box()
@@ -127,6 +177,10 @@ fn measure(name: str, run: () -> u64) needs { std.sys.Stdio } fails { std.sys.Io
     std.sys.Stdio.write_out("$name\t${times[RUNS / 2]}\t${times[0]}\t$sum\n")?
 }
 
+fn measure_tasks(name: str, run: () -> u64) needs { std.sys.Stdio, std.tasks.Tasks } fails { std.sys.IoError } {
+    measure(name) { run() }?
+}
+
 pub fn main() fails { std.sys.IoError } {
     provide { std.sys.Host, std.tasks.PoolTasks } {
         measure("sieve_5m") { sieve(5000000u64.black_box()) }?
@@ -136,17 +190,9 @@ pub fn main() fails { std.sys.IoError } {
         measure("map_1m") { map_count(1000000u64.black_box()) }?
         measure("text_1m") { text(1000000u64.black_box()) }?
         measure("collatz_serial") { collatz_serial(1000u64.black_box()) }?
-        let n: u64 = 1000
-        let sum = collatz_parallel(n)
-        let times: Vec<u64> = []
-        for i in 0..RUNS {
-            let start = std.perf.now_ns()
-            let got = collatz_parallel(n.black_box())
-            times.push(std.perf.now_ns() - start)
-            assert got == sum
-        }
-        times.sort()
-        std.sys.Stdio.write_out("collatz_parallel\t${times[RUNS / 2]}\t${times[0]}\t$sum\n")?
+        measure("raymarch_serial") { march_serial(HEIGHT.black_box()) }?
+        measure_tasks("collatz_parallel") { collatz_parallel(1000u64.black_box()) }?
+        measure_tasks("raymarch_parallel") { march_parallel(HEIGHT.black_box()) }?
     }
 }
 
@@ -155,5 +201,6 @@ test "workloads on small inputs" {
     assert collatz(0) == 59542
     assert text(10) == 30
     assert sort_stable(1000) == sort_unstable(1000)
+    assert march_serial(2) == march_row(0) + march_row(1) * 2
     assert collatz_serial(3) == collatz(0) + collatz(1) + collatz(2)
 }

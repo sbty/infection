@@ -1,0 +1,7 @@
+/// GPU benchmark. Kept apart so the main package has no dependencies.
+Package {
+    name: "infection-gpu"
+    entry: "infection_gpu.main"
+    toolchain: "0.0.26"
+    deps: [Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }]
+}

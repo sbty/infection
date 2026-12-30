@@ -15,6 +15,7 @@ verified: 2026-12-30
 | エラーコードの意味と直し方 | [diagnostics.md](diagnostics.md) |
 | 実行時に落ちる条件と終了コード | [runtime.md](runtime.md) |
 | 速い書き方、遅い書き方、開発ループの速さ | [performance.md](performance.md) |
+| CPU と GPU での描画、`ui` の使いどころ | [graphics.md](graphics.md) |
 | 対象バージョンと更新手順 | [versions.md](versions.md) |
 
 各ページの frontmatter の `blood` は、内容を確認したコンパイラのバージョンを表す。

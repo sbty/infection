@@ -91,12 +91,18 @@ test "load runs on an in-memory file system" {
 
 ## 性能
 
-- 等しい要素の順序が不要なら `sort_unstable()` を使う。`u64` 100 万件で `sort()` の約 10 倍速かった。
+- 等しい要素の順序が不要なら `sort_unstable()` を使う。`u64` 100 万件で `sort()` の約 9 倍速かった。
 - 数値を大量に文字列化するときは `std.bytes.Bytes` の `push_u64` を使う。
 - CPU 処理の並列化は `std.tasks.par_map_dynamic(items, chunk) { x => .. }` を使い、`main` で `std.tasks.PoolTasks` を提供する。
 - 信頼できない入力のキーには `Map` ではなく `std.SecureMap` を使う。
 - 確保しないことを保証したい処理は、非公開の包みに `@budget(max_heap_allocs: 0)` をつけてテストする。
 - 速さを主張する前に測る。リリースビルドで、結果の一致を確認したうえで比べる。
+
+## 描画
+
+- ウィンドウや 2D 図形は `ui` を使う。追加は `blood pkg add ui --allow-ffi --allow-callback blood_ui_live_relayout_cb`。
+- 1 つの canvas の三角形は 128 個まで。超えた分は黙って捨てられるので、多いときは `View.tris` を使う。
+- 確認は `--headless-render out.png` をつけて実行し、保存された画像を見る。GPU がなければ `BLOOD_UI_FORCE_WARP=1` をつける（Windows）。
 
 ## 気をつけること
 

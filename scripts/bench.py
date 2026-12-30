@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "out"
 EXE = ".exe" if os.name == "nt" else ""
-ROUNDS = 7
+ROUNDS = 5
 RUST_FLAGS = ["-O", "-C", "overflow-checks=yes", "-C", "target-cpu=x86-64-v3"]
 
 
@@ -96,4 +96,5 @@ def main():
     print("\n".join(md))
 
 
-main()
+if __name__ == "__main__":
+    main()

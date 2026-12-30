@@ -16,6 +16,8 @@ def versions():
     for f in [*(ROOT / "wiki").glob("*.md"), *(ROOT / "skills").glob("*/SKILL.md")]:
         if f"blood: {PIN}\n" not in f.read_text(encoding="utf8"):
             bad.append(f"{f.relative_to(ROOT)} is not marked blood: {PIN}")
+    if f'toolchain: "{PIN}"' not in (ROOT / "gpu/package.blood").read_text(encoding="utf8"):
+        bad.append(f"gpu/package.blood is not pinned to {PIN}")
     if not (ROOT / "results" / PIN / "bench.json").exists():
         bad.append(f"no benchmark results for {PIN}")
     return len(bad), "\n".join(bad) or f"pin {PIN}"
@@ -27,6 +29,15 @@ def package():
         rc, out = sh("blood", step)
         if rc:
             return rc, f"blood {step}\n{out}"
+    return 0, out.splitlines()[-1]
+
+
+def gpu():
+    """Type-checks only: drawing needs a GPU. The first run downloads the locked `ui` package."""
+    for step in ("check", "lint"):
+        rc, out = sh("blood", step, cwd=ROOT / "gpu")
+        if rc:
+            return rc, f"blood {step} (gpu)\n{out}"
     return 0, out.splitlines()[-1]
 
 
@@ -51,7 +62,7 @@ def refusals():
     return rc, out if rc else f"{len(out.splitlines())} cases"
 
 
-jobs = [versions, package, snippets, refusals]
+jobs = [versions, package, gpu, snippets, refusals]
 with ThreadPoolExecutor() as pool:
     results = list(pool.map(lambda j: j(), jobs))
 for job, (rc, out) in zip(jobs, results):

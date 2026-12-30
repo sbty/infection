@@ -1,0 +1,79 @@
+/// Draws N triangles offscreen through `ui` and waits for the pixels.
+/// Prints TSV: triangles, build_ns, frame_ns, lit_pixels (medians). Run with `--headless-render FILE`.
+namespace infection_gpu
+
+pub const FRAMES: u64 = 21
+/// Past this median, larger meshes are skipped: software rendering needs seconds per frame.
+pub const SLOW_NS: u64 = 100000000
+
+@derive(Copy, Eq)
+pub enum Msg { None }
+
+pub struct Mesh { tris: Vec<ui.engine.TriInst> }
+
+@overflow(wrap)
+priv fn next(x: u64) -> u64 { x * 6364136223846793005 + 1442695040888963407 }
+
+/// `n` right triangles with 20 pt legs at seeded positions, shifted right by `dx`.
+priv fn mesh(n: u64, dx: f32) -> Mesh {
+    let tris = std.Vec.with_capacity<ui.engine.TriInst>(n)
+    let x: u64 = 42
+    for i in 0..n {
+        x = next(x)
+        let px = ((x >> 20) % 600).to_f32() + dx
+        let py = ((x >> 40) % 380).to_f32()
+        let ink = ui.Color.srgb(255, (80 + i % 170).to_u8(), 90, 1.0)
+        tris.push(ui.engine.tri_inst(px, py, px + 20.0, py, px, py + 20.0, ink, ink, ink, 1.0, ui.engine.NO_CLIP, 0))
+    }
+    Mesh { tris }
+}
+
+priv fn draw(m: Mesh, mut v: ui.View<Msg>) {
+    v.stack("root", ui.Box { w: .Fill, h: .Fill }) { mut v => v.tris(m.tris) }
+}
+
+priv fn median(mut xs: Vec<u64>) -> u64 {
+    xs.sort_unstable()
+    xs[xs.len() / 2]
+}
+
+priv fn lit(pixels: [u8]) -> u64 {
+    let count: u64 = 0
+    for i in 0..pixels.len() / 4 { if pixels[i * 4 + 2] > 200 { count += 1 } }
+    count
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { ui.WindowHost } {
+        let sh = ui.Window.open(640.0, 400.0, "infection gpu", .Dark, .Standard {})
+        if !sh.is_open() { return 2 }
+        let text = ui.OutlineText { advance: 8.0 }
+        for n in [0u64, 1000, 10000, 100000] {
+            let w = ui.Scene.open<Msg>(64, 640.0, 400.0)
+            let meshes = [mesh(n, 0.0), mesh(n, 1.0)]
+            let pixels: Vec<u8> = []
+            let build: Vec<u64> = []
+            let frame: Vec<u64> = []
+            for f in 0..FRAMES + 4 {
+                w.invalidate()
+                let start = std.perf.now_ns()
+                let kind = w.step_with(meshes[f % 2], mut sh, text, draw)
+                let built = std.perf.now_ns()
+                let _ = sh.present_offscreen(mut w, kind, false)
+                if pixels.is_empty() { pixels = std.Vec.filled<u8>(sh.pixel_size().byte_len(), 0) }
+                let got = sh.read_pixels(mut pixels)
+                let end = std.perf.now_ns()
+                if got != pixels.len() { return 3 }
+                if f >= 4 {
+                    build.push(built - start)
+                    frame.push(end - start)
+                }
+            }
+            let frame_ns = median(mut frame)
+            std.sys.Stdio.write_out("$n\t${median(mut build)}\t$frame_ns\t${lit(pixels)}\n")?
+            if frame_ns > SLOW_NS { break }
+        }
+        sh.close()
+        0
+    }
+}

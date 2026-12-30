@@ -7,124 +7,150 @@
     "os": "Windows-11-10.0.26300-SP0",
     "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics",
     "threads": 12,
-    "rounds": 7
+    "rounds": 5
   },
   "runtime": [
     {
       "name": "sieve_5m",
-      "blood_ms": 11.3824,
-      "rust_ms": 11.2036,
+      "blood_ms": 8.5235,
+      "rust_ms": 10.4434,
       "blood_range": [
-        9.2534,
-        12.3239
+        8.2535,
+        9.2202
       ],
       "rust_range": [
-        9.829,
-        14.1321
+        9.599,
+        11.8172
       ]
     },
     {
       "name": "matmul_300",
-      "blood_ms": 3.7289,
-      "rust_ms": 3.4395,
+      "blood_ms": 3.4373,
+      "rust_ms": 3.1462,
       "blood_range": [
-        3.4275,
-        4.0134
+        3.3973,
+        3.8374
       ],
       "rust_range": [
-        3.0573,
-        4.2328
+        3.0169,
+        4.2123
       ]
     },
     {
       "name": "sort_stable_1m",
-      "blood_ms": 115.8891,
-      "rust_ms": 25.7391,
+      "blood_ms": 100.5351,
+      "rust_ms": 23.7306,
       "blood_range": [
-        79.2508,
-        135.0584
+        83.4091,
+        126.8768
       ],
       "rust_range": [
-        23.4958,
-        29.1043
+        23.2257,
+        25.1585
       ]
     },
     {
       "name": "sort_unstable_1m",
-      "blood_ms": 11.7974,
-      "rust_ms": 17.0095,
+      "blood_ms": 11.6133,
+      "rust_ms": 16.3524,
       "blood_range": [
-        10.8548,
-        13.9448
+        10.602,
+        13.2727
       ],
       "rust_range": [
-        16.2126,
-        20.3985
+        15.2766,
+        17.0923
       ]
     },
     {
       "name": "map_1m",
-      "blood_ms": 27.4085,
-      "rust_ms": 38.753,
+      "blood_ms": 22.5107,
+      "rust_ms": 32.712,
       "blood_range": [
-        23.8074,
-        34.0426
+        22.1484,
+        29.3533
       ],
       "rust_range": [
-        33.9307,
-        54.3039
+        29.8039,
+        35.9219
       ]
     },
     {
       "name": "text_1m",
-      "blood_ms": 10.5982,
-      "rust_ms": 31.211,
+      "blood_ms": 9.6186,
+      "rust_ms": 27.892,
       "blood_range": [
-        9.4722,
-        12.825
+        9.1812,
+        9.8876
       ],
       "rust_range": [
-        30.1329,
-        39.894
+        25.558,
+        30.5246
       ]
     },
     {
       "name": "collatz_serial",
-      "blood_ms": 168.4477,
-      "rust_ms": 192.8723,
+      "blood_ms": 155.9653,
+      "rust_ms": 176.6178,
       "blood_range": [
-        162.3281,
-        180.4496
+        155.2802,
+        159.9101
       ],
       "rust_range": [
-        185.9612,
-        211.6846
+        173.6299,
+        184.1243
+      ]
+    },
+    {
+      "name": "raymarch_serial",
+      "blood_ms": 67.2537,
+      "rust_ms": 62.4546,
+      "blood_range": [
+        66.8803,
+        68.6744
+      ],
+      "rust_range": [
+        62.0533,
+        62.9341
       ]
     },
     {
       "name": "collatz_parallel",
-      "blood_ms": 22.2959,
-      "rust_ms": 28.1145,
+      "blood_ms": 20.7595,
+      "rust_ms": 26.7699,
       "blood_range": [
-        19.3409,
-        23.1421
+        19.7852,
+        22.2004
       ],
       "rust_range": [
-        24.3751,
-        29.8368
+        25.7052,
+        27.6648
+      ]
+    },
+    {
+      "name": "raymarch_parallel",
+      "blood_ms": 9.1282,
+      "rust_ms": 8.5907,
+      "blood_range": [
+        9.0148,
+        9.3995
+      ],
+      "rust_range": [
+        7.7112,
+        9.3546
       ]
     }
   ],
   "binary_bytes": {
-    "blood": 442880,
-    "rust": 205312
+    "blood": 440320,
+    "rust": 217600
   },
   "toolchain_ms": {
-    "check: empty store": 1112.1511000092141,
-    "test: first run": 3279.25670001423,
-    "check: after adding one function": 1239.8495000088587,
-    "test: after adding one function": 1831.7252499982715,
-    "check: nothing changed": 173.02274995017797,
-    "test: nothing changed": 1737.7265999675728
+    "check: empty store": 835.8504999778233,
+    "test: first run": 3067.6714499131776,
+    "check: after adding one function": 1016.7768499813974,
+    "test: after adding one function": 1586.9598000426777,
+    "check: nothing changed": 143.56065000174567,
+    "test: nothing changed": 1483.822699985467
   }
 }

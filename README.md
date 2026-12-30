@@ -15,6 +15,7 @@
 | [`labs/`](labs/) | 特徴ごとの短いコードとテスト |
 | [`refusals/`](refusals/) | AI が書きがちな誤りと正しい書き方の組 |
 | [`bench/`](bench/) | 同じ処理を Blood と Rust で書いたベンチマーク |
+| [`gpu/`](gpu/) | GPU 描画のベンチマーク（公式の `ui` パッケージを使う） |
 | [`results/`](results/) | バージョンごとの計測結果 |
 | [`wiki/`](wiki/index.md) | AI に読ませる資料。確認済みのことだけを書く |
 | [`skills/blood-handson/`](skills/blood-handson/SKILL.md) | エージェント用の skill |
@@ -27,6 +28,7 @@ Blood 0.0.26 と Python 3 が必要。ベンチマークには rustc も使う�
 blood test                   # ラボを実行する
 python scripts/verify.py     # コード、資料、バージョン表記をまとめて検証する
 python scripts/bench.py      # 計測する（約 1 分。ほかの作業を止めて実行する）
+python scripts/bench_gpu.py  # GPU を計測する（Windows のみ、約 30 秒）
 ```
 
 ## skill を使う
@@ -45,12 +47,16 @@ cp -r skills/blood-handson ~/.claude/skills/
 
 | 処理 | 比 |
 |---|---:|
-| 素数ふるい | 1.02 |
-| 行列積 | 1.08 |
-| 安定ソート | 4.50 |
-| 不安定ソート | 0.69 |
-| Collatz（直列） | 0.87 |
-| Collatz（並列） | 0.79 |
+| 素数ふるい | 0.82 |
+| 行列積 | 1.09 |
+| 安定ソート | 4.24 |
+| 不安定ソート | 0.71 |
+| Collatz（直列） | 0.88 |
+| Collatz（並列） | 0.78 |
+| レイマーチング（直列） | 1.08 |
+| レイマーチング（並列） | 1.06 |
+
+GPU 描画（Direct3D 12、内蔵 GPU）は、三角形 1 万個の 1 フレームが約 8 ms だった。詳細は [wiki/graphics.md](wiki/graphics.md) にある。
 
 ## バージョンを上げる
 
