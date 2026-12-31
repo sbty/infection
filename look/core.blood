@@ -1,0 +1,201 @@
+/// Turns per-frame pixel differences into a short list of changes. No I/O.
+namespace look
+
+/// Half-open on the right and bottom.
+@derive(std.Json, Copy, Eq, Show)
+pub struct Box { x0: u64, y0: u64, x1: u64, y1: u64 }
+
+@derive(Copy, Eq, Show)
+pub struct Region { box: Box, pixels: u64 }
+
+/// One thing that differs over consecutive frames. `at`, `peak` describe its largest frame.
+@derive(Eq, Show)
+pub struct Change { from: u64, to: u64, at: u64, peak: Region, last: Box }
+
+priv const TILE: u64 = 16
+priv const MARGIN: u64 = 48
+priv const GAP: u64 = 8
+
+priv fn join(a: Box, b: Box) -> Box {
+    Box { x0: std.num.min(a.x0, b.x0), y0: std.num.min(a.y0, b.y0), x1: std.num.max(a.x1, b.x1), y1: std.num.max(a.y1, b.y1) }
+}
+
+/// Whether the boxes overlap or lie within a tile of each other.
+priv fn near(a: Box, b: Box) -> bool {
+    a.x0 <= b.x1 + TILE && b.x0 <= a.x1 + TILE && a.y0 <= b.y1 + TILE && b.y0 <= a.y1 + TILE
+}
+
+priv fn differs(a: [u8], b: [u8], at: u64, tolerance: u8) -> bool {
+    for k in at..at + 4 {
+        let d = if a[k] > b[k] { a[k] - b[k] } else { b[k] - a[k] }
+        if d > tolerance { return true }
+    }
+    false
+}
+
+/// Areas of two RGBA frames that differ by more than `tolerance`, grouped through touching tiles.
+pub fn regions(a: [u8], b: [u8], w: u64, h: u64, tolerance: u8) -> Vec<Region> {
+    let cols = (w + TILE - 1) / TILE
+    let rows = (h + TILE - 1) / TILE
+    let tiles: Vec<Option<Region>> = Vec.filled(cols * rows, .None)
+    for y in 0..h {
+        for x in 0..w {
+            if !differs(a, b, (y * w + x) * 4, tolerance) { continue }
+            let t = y / TILE * cols + x / TILE
+            let dot = Region { box: Box { x0: x, y0: y, x1: x + 1, y1: y + 1 }, pixels: 1 }
+            tiles[t] = .Some(add(tiles[t], dot))
+        }
+    }
+    let out: Vec<Region> = []
+    for start in 0..tiles.len() {
+        let whole: Option<Region> = .None
+        let todo: Vec<u64> = [start]
+        while !todo.is_empty() {
+            let t = todo.pop() ?? 0
+            if tiles[t] is .Some(r) {
+                tiles[t] = .None
+                whole = .Some(add(whole, r))
+                let c = t % cols
+                let l = t / cols
+                for y in l.saturating_sub(1)..std.num.min(l + 2, rows) {
+                    for x in c.saturating_sub(1)..std.num.min(c + 2, cols) { todo.push(y * cols + x) }
+                }
+            }
+        }
+        if whole is .Some(r) { out.push(r) }
+    }
+    out
+}
+
+priv fn add(a: Option<Region>, b: Region) -> Region {
+    match a {
+        .None => b,
+        .Some(r) => Region { box: join(r.box, b.box), pixels: r.pixels + b.pixels },
+    }
+}
+
+/// Adds one frame's regions. A region continues a change that was nearby in the previous frame.
+/// Returns the indexes of changes whose largest frame is now this one.
+pub fn track(mut all: Vec<Change>, frame: u64, found: [Region]) -> Vec<u64> {
+    let grown: Vec<u64> = []
+    let before = all.len()
+    for r in found {
+        let hit: Option<u64> = .None
+        for i in 0..before {
+            if hit.is_none() && all[i].to + 1 == frame && near(all[i].last, r.box) { hit = .Some(i) }
+        }
+        match hit {
+            .Some(i) => {
+                all[i].to = frame
+                all[i].last = r.box
+                if r.pixels > all[i].peak.pixels {
+                    all[i].at = frame
+                    all[i].peak = r
+                    grown.push(i)
+                }
+            },
+            .None => {
+                grown.push(all.len())
+                all.push(Change { from: frame, to: frame, at: frame, peak: r, last: r.box })
+            },
+        }
+    }
+    grown
+}
+
+/// Top: before, after and the changed pixels in white. Bottom: the whole frame after the change,
+/// with the area framed. The margin shows what the area belongs to, the white pixels show a shift
+/// the eye misses, and the whole frame tells look-alikes apart.
+pub fn evidence(a: [u8], b: [u8], w: u64, h: u64, box: Box, tolerance: u8) -> image.Image {
+    let x0 = box.x0.saturating_sub(MARGIN)
+    let y0 = box.y0.saturating_sub(MARGIN)
+    let cw = std.num.min(box.x1 + MARGIN, w) - x0
+    let ch = std.num.min(box.y1 + MARGIN, h) - y0
+    let zoom = std.num.clamp(320 / std.num.max(cw, ch), 1, 4)
+    let panel = cw * zoom + GAP
+    let step = (w + 639) / 640
+    let top = ch * zoom + GAP
+    let out_w = std.num.max(panel * 3 - GAP, w / step)
+    let out_h = top + h / step
+    let pixels: Vec<u8> = []
+    for y in 0..out_h {
+        for x in 0..out_w {
+            let color: [u8; 4] = [255, 0, 255, 255]
+            if y >= top {
+                let fx = x * step
+                let fy = (y - top) * step
+                if x >= w / step { color = [0, 0, 0, 255] } else {
+                    if !on_edge(box, fx, fy, step * 3) { color = pixel(b, (fy * w + fx) * 4) }
+                }
+            } else {
+                let sx = x % panel
+                if x < panel * 3 && sx < cw * zoom && y < ch * zoom {
+                    let at = ((y0 + y / zoom) * w + x0 + sx / zoom) * 4
+                    let which = x / panel
+                    if which == 0 { color = pixel(a, at) }
+                    if which == 1 { color = pixel(b, at) }
+                    if which == 2 { color = if differs(a, b, at, tolerance) { [255, 255, 255, 255] } else { [0, 0, 0, 255] } }
+                }
+            }
+            for v in color { pixels.push(v) }
+        }
+    }
+    image.Image { w: out_w.to_u32(), h: out_h.to_u32(), pixels }
+}
+
+priv fn pixel(p: [u8], at: u64) -> [u8; 4] { [p[at], p[at + 1], p[at + 2], p[at + 3]] }
+
+/// Whether the point is on a frame `thick` wide, just outside a small gap around `box`.
+priv fn on_edge(box: Box, x: u64, y: u64, thick: u64) -> bool {
+    within(box, x, y, thick * 2) && !within(box, x, y, thick)
+}
+
+priv fn within(box: Box, x: u64, y: u64, by: u64) -> bool {
+    x + by >= box.x0 && x < box.x1 + by && y + by >= box.y0 && y < box.y1 + by
+}
+
+priv fn blank(w: u64, h: u64) -> Vec<u8> { Vec.filled(w * h * 4, 0) }
+
+priv fn paint(mut p: Vec<u8>, w: u64, b: Box, v: u8) {
+    for y in b.y0..b.y1 { for x in b.x0..b.x1 { p[(y * w + x) * 4] = v } }
+}
+
+test "separate areas stay separate and noise is ignored" {
+    let a = blank(100, 60)
+    let b = blank(100, 60)
+    let left = Box { x0: 2, y0: 3, x1: 20, y1: 9 }
+    let right = Box { x0: 80, y0: 40, x1: 90, y1: 60 }
+    paint(mut b, 100, left, 200)
+    paint(mut b, 100, right, 9)
+    paint(mut b, 100, Box { x0: 50, y0: 20, x1: 51, y1: 21 }, 2)
+    assert regions(a, b, 100, 60, 2) == [Region { box: left, pixels: 108 }, Region { box: right, pixels: 200 }]
+    assert regions(a, a, 100, 60, 0).is_empty()
+}
+
+test "a moving change is one change, a return is another" {
+    let all: Vec<Change> = []
+    let near_one = Region { box: Box { x0: 0, y0: 0, x1: 8, y1: 8 }, pixels: 10 }
+    let moved = Region { box: Box { x0: 12, y0: 0, x1: 20, y1: 8 }, pixels: 30 }
+    let far = Region { box: Box { x0: 90, y0: 0, x1: 99, y1: 8 }, pixels: 5 }
+    assert track(mut all, 4, [near_one]) == [0]
+    assert track(mut all, 5, [moved, far]) == [0, 1]
+    assert track(mut all, 6, []).is_empty()
+    assert track(mut all, 7, [moved]) == [2]
+    assert all.len() == 3
+    assert all[0].from == 4 && all[0].to == 5 && all[0].at == 5
+}
+
+test "evidence holds before, after, the difference and the whole frame" {
+    let a = blank(40, 40)
+    let b = blank(40, 40)
+    let dot = Box { x0: 20, y0: 20, x1: 21, y1: 21 }
+    paint(mut b, 40, dot, 77)
+    let e = evidence(a, b, 40, 40, dot, 2)
+    assert e.w == 160 * 3 + 16 && e.h == 160 + 8 + 40
+    let w = e.w.to_u64()
+    let mid = (80 * w + 80) * 4
+    assert e.pixels[mid] == 0 && e.pixels[mid + 168 * 4] == 77 && e.pixels[mid + 336 * 4] == 255
+    assert e.pixels[336 * 4] == 0
+    let whole = (168 + 20) * w * 4
+    assert e.pixels[whole + 20 * 4] == 77 && e.pixels[whole + 15 * 4] == 255 && e.pixels[whole + 5 * 4] == 0
+}

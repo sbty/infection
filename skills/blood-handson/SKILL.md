@@ -88,6 +88,9 @@ test "load runs on an in-memory file system" {
 | `?` だけで伝播する | `fails { E }` を足す | `unhandled_failure` |
 | 借用引数を変更する | 宣言を `mut v: T`、呼び出しを `f(mut v)` にする | `cannot_mutate_immutable_borrow` |
 | move 後に使う | 使い終えてから `move` する | `use_after_move` |
+| `[x; n]`（`n` が変数） | `Vec.filled(n, x)` | `syntax_error` |
+| `region` という名前 | 予約語なので別の名前にする | `syntax_error` |
+| 値を捕まえるクロージャを `let` に入れる | 関数にする | `closure` |
 | `let a = v[0]` のまま `v` を変更する | `v[0].clone()` にするか、先に使い終える | `live_view` |
 
 クロージャは `{ x => .. }` と書く。`|x| ..` も 0.0.26 では通るが、公式 skill は避けるよう案内している。
@@ -110,6 +113,7 @@ test "load runs on an in-memory file system" {
 
 - ウィンドウや 2D 図形は `ui` を使う。追加は `blood pkg add ui --allow-ffi --allow-callback blood_ui_live_relayout_cb`。
 - 1 つの canvas の三角形は 128 個まで。超えた分は黙って捨てられるので、多いときは `View.tris` を使う。
+- 変更前後の見た目は、連番 PNG を `look BEFORE AFTER` で比べ、出てきた画像だけを見る。
 - 確認は `--headless-render out.png` をつけて実行し、保存された画像を見る。GPU がなければ `BLOOD_UI_FORCE_WARP=1` をつける（Windows）。
 
 ## 気をつけること

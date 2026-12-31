@@ -16,7 +16,7 @@ def versions():
     for f in [*(ROOT / "wiki").glob("*.md"), *(ROOT / "skills").glob("*/SKILL.md")]:
         if f"blood: {PIN}\n" not in f.read_text(encoding="utf8"):
             bad.append(f"{f.relative_to(ROOT)} is not marked blood: {PIN}")
-    for name in ("gpu", "expense"):
+    for name in ("gpu", "expense", "look"):
         if f'toolchain: "{PIN}"' not in (ROOT / name / "package.blood").read_text(encoding="utf8"):
             bad.append(f"{name}/package.blood is not pinned to {PIN}")
     for name, mark in (("workspace.blood", f'toolchain: "{PIN}"'), ("AGENTS.md", f"Blood {PIN} ")):
@@ -45,12 +45,21 @@ def gpu():
     return 0, out.splitlines()[-1]
 
 
-def expense():
+def tool(name):
     for step in ("check", "lint", "test"):
-        rc, out = sh("blood", step, cwd=ROOT / "expense")
+        rc, out = sh("blood", step, cwd=ROOT / name)
         if rc:
-            return rc, f"blood {step} (expense)\n{out}"
+            return rc, f"blood {step} ({name})\n{out}"
     return 0, out.splitlines()[-1]
+
+
+def expense():
+    return tool("expense")
+
+
+def look():
+    """The first run downloads the locked `image` package."""
+    return tool("look")
 
 
 def kit():
@@ -99,7 +108,7 @@ def refusals():
     return rc, out if rc else f"{len(out.splitlines())} cases"
 
 
-jobs = [versions, package, gpu, expense, kit, snippets, refusals]
+jobs = [versions, package, gpu, expense, look, kit, snippets, refusals]
 with ThreadPoolExecutor() as pool:
     results = list(pool.map(lambda j: j(), jobs))
 for job, (rc, out) in zip(jobs, results):

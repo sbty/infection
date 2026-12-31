@@ -27,5 +27,6 @@ verified: 2026-12-31
 - サブコマンドは、`@derive(cli.Command)` を付けた `enum` で書く。説明は `@cli.Command(help: "..")`、位置引数は `positional: true`。
 - `Option<bool>` は値を取らないフラグになり、`--receipt false` は拒否される。「あり、なし、指定なし」を区別するには、`@derive(cli.Value)` を付けた `enum` を `Option` で受ける。
 - 保存は `std.sys.AtomicFile` で書いて `commit()` する。`linear` なので、書き込みに失敗した経路で `abort()` を忘れると `linear_not_consumed` で拒否される。
+- 一時ファイルを経由した置き換えだけなら、`std.sys.Fs.write_atomic(path, bytes)` の 1 行で足りる。
 - `try` で `Result` にできるのは、失敗が 1 種類の呼び出しだけ。2 種類以上なら `let x: Option<T> = try f()` と書くか、`catch` で受ける。
 - テストでは `std.sys.MemFs` と `std.sys.Stdio.Capture` を提供し、`cli.parse<Cmd>([..])` から出力までを通しで確かめる。

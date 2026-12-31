@@ -1,6 +1,6 @@
 ---
 blood: 0.0.26
-verified: 2026-12-30
+verified: 2026-12-31
 ---
 
 # グラフィックス
@@ -35,6 +35,13 @@ verified: 2026-12-30
 - `ui.canvas` の 1 つの canvas に描ける三角形は 128 個までで、超えた分は黙って捨てられる。数は `Ctx.dropped()` でわかる。多いときは `View.tris` に `[ui.engine.TriInst]` を渡す。
 - `ui` を足すときは `blood pkg add ui --allow-ffi --allow-callback blood_ui_live_relayout_cb` を使う。初回は取得に 1 分ほどかかった。
 - `ui.tokens.Theme.Dark` と書くと `undeclared_dep` で拒否される。`ui.tokens` を依存に足すか、`.Dark` と書く。
+
+## AI に見た目を確かめさせる
+
+- 変更前の画像があるなら、AI に全コマを見せず、[`look`](../look/README.md) で変わった所だけに絞る。実測では、見つけた不具合が一覧画像の 47/60 から 59/60 に増えた。条件は [look.md](../results/0.0.26/look.md) にある。
+- 切り抜きだけを見せると、AI は似た物を取り違える。周囲と、画面全体での位置も一緒に見せる。
+- 小さなずれは、変わった画素だけの画像を添えると伝わる。輪郭だけなら位置ずれ、全体なら色違いや消失である。
+- PNG の読み書きは公式の `image` を使う。追加は `blood pkg add image`。公式パッケージは版がツールチェーンに固定され、`--rev` とは併用できない。
 
 ## 測っていないもの
 

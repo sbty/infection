@@ -1,0 +1,9 @@
+/// Finds what changed between two sets of frames. Independent of the root package.
+Package {
+    name: "look"
+    version: "0.1.0"
+    toolchain: "0.0.26"
+    entry: "look.main"
+    caps: [.Env, .Fs, .Stdio]
+    deps: [Dep { name: "image", source: .Blood }]
+}
