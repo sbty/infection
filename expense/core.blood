@@ -1,0 +1,99 @@
+/// The rules. Nothing here can touch files, the clock or the terminal.
+namespace expense
+
+@derive(cli.Value, std.Json, Copy, Eq, Show)
+pub enum Status { Pending, Approved, Rejected }
+
+/// Asked for by name: a `bool` option would parse as a flag that cannot say "without".
+@derive(cli.Value, Copy, Eq, Show)
+pub enum Receipt { Yes, No }
+
+@derive(std.Json, Eq, Show)
+pub struct Expense {
+    id: u64,
+    who: str,
+    category: str,
+    yen: u64,
+    receipt: bool,
+    status: Status,
+    reason: str,
+}
+
+@derive(Copy, Eq, Show)
+pub enum Refusal {
+    NoSuchId { id: u64 },
+    AlreadyDecided { id: u64, status: Status },
+    ReasonRequired,
+    NoIds,
+}
+
+/// Every condition is optional; those given must all hold.
+pub struct Filter {
+    status: Option<Status>,
+    who: Option<str>,
+    category: Option<str>,
+    min_yen: Option<u64>,
+    max_yen: Option<u64>,
+    receipt: Option<Receipt>,
+}
+
+pub fn matches(f: Filter, e: Expense) -> bool {
+    if f.status is .Some(s) && s != e.status { return false }
+    if f.who is .Some(w) && w != e.who { return false }
+    if f.category is .Some(c) && c != e.category { return false }
+    if f.min_yen is .Some(n) && e.yen < n { return false }
+    if f.max_yen is .Some(n) && e.yen > n { return false }
+    if f.receipt is .Some(r) && (r == Receipt.Yes) != e.receipt { return false }
+    true
+}
+
+/// Decides every id or none: `all` is untouched when any id is refused.
+pub fn decide(mut all: Vec<Expense>, ids: [u64], to: Status, reason: str) fails { Refusal } {
+    if ids.is_empty() { fail Refusal.NoIds }
+    if to == Status.Rejected && reason.is_empty() { fail Refusal.ReasonRequired }
+    let at: Vec<u64> = []
+    for id in ids {
+        let found = false
+        for i in 0..all.len() {
+            if all[i].id == id {
+                if all[i].status != Status.Pending { fail Refusal.AlreadyDecided { id, status: all[i].status } }
+                at.push(i)
+                found = true
+            }
+        }
+        if !found { fail Refusal.NoSuchId { id } }
+    }
+    for i in at {
+        all[i].status = to
+        all[i].reason = reason.clone()
+    }
+}
+
+priv fn sample() -> Vec<Expense> {
+    [
+        Expense { id: 1, who: "sato", category: "taxi", yen: 900, receipt: true, status: .Pending, reason: "" },
+        Expense { id: 2, who: "ito", category: "meal", yen: 5000, receipt: false, status: .Pending, reason: "" },
+        Expense { id: 3, who: "ito", category: "taxi", yen: 700, receipt: true, status: .Approved, reason: "" },
+    ]
+}
+
+test "decides the named expenses" {
+    let all = sample()
+    decide(mut all, [2], .Rejected, "no receipt")?
+    assert all[1].status == Status.Rejected && all[1].reason == "no receipt"
+    assert all[0] == sample()[0]
+}
+
+test "one bad id leaves everything unchanged" {
+    let all = sample()
+    assert (try decide(mut all, [1, 9], .Approved, "")) is .Err(.NoSuchId { id: 9 })
+    assert (try decide(mut all, [1, 3], .Approved, "")) is .Err(.AlreadyDecided { id: 3, .. })
+    assert (try decide(mut all, [1], .Rejected, "")) is .Err(.ReasonRequired)
+    assert all == sample()
+}
+
+test "filters combine" {
+    let f = Filter { status: .Some(.Pending), who: .None, category: .None, min_yen: .Some(1000), max_yen: .None, receipt: .Some(.No) }
+    let hits: Vec<u64> = [e.id for e in sample() if matches(f, e)]
+    assert hits == [2]
+}

@@ -16,8 +16,9 @@ def versions():
     for f in [*(ROOT / "wiki").glob("*.md"), *(ROOT / "skills").glob("*/SKILL.md")]:
         if f"blood: {PIN}\n" not in f.read_text(encoding="utf8"):
             bad.append(f"{f.relative_to(ROOT)} is not marked blood: {PIN}")
-    if f'toolchain: "{PIN}"' not in (ROOT / "gpu/package.blood").read_text(encoding="utf8"):
-        bad.append(f"gpu/package.blood is not pinned to {PIN}")
+    for name in ("gpu", "expense"):
+        if f'toolchain: "{PIN}"' not in (ROOT / name / "package.blood").read_text(encoding="utf8"):
+            bad.append(f"{name}/package.blood is not pinned to {PIN}")
     for name, mark in (("workspace.blood", f'toolchain: "{PIN}"'), ("AGENTS.md", f"Blood {PIN} ")):
         if mark not in (ROOT / "kit/template" / name).read_text(encoding="utf8"):
             bad.append(f"kit/template/{name} is not pinned to {PIN}")
@@ -41,6 +42,14 @@ def gpu():
         rc, out = sh("blood", step, cwd=ROOT / "gpu")
         if rc:
             return rc, f"blood {step} (gpu)\n{out}"
+    return 0, out.splitlines()[-1]
+
+
+def expense():
+    for step in ("check", "lint", "test"):
+        rc, out = sh("blood", step, cwd=ROOT / "expense")
+        if rc:
+            return rc, f"blood {step} (expense)\n{out}"
     return 0, out.splitlines()[-1]
 
 
@@ -90,7 +99,7 @@ def refusals():
     return rc, out if rc else f"{len(out.splitlines())} cases"
 
 
-jobs = [versions, package, gpu, kit, snippets, refusals]
+jobs = [versions, package, gpu, expense, kit, snippets, refusals]
 with ThreadPoolExecutor() as pool:
     results = list(pool.map(lambda j: j(), jobs))
 for job, (rc, out) in zip(jobs, results):

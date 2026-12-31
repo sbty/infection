@@ -101,6 +101,11 @@ test "load runs on an in-memory file system" {
 - 確保しないことを保証したい処理は、非公開の包みに `@budget(max_heap_allocs: 0)` をつけてテストする。
 - 速さを主張する前に測る。リリースビルドで、結果の一致を確認したうえで比べる。
 
+## AI が操作する CLI
+
+- 1 行 1 件の JSON で出力し、絞り込み、`--dry-run`、「全部かゼロか」の一括処理を用意する。
+- `cli.Command` の `Option<bool>` は値を取らないフラグになる。「なし」も指定させるなら `@derive(cli.Value)` の `enum` を使う。
+
 ## 描画
 
 - ウィンドウや 2D 図形は `ui` を使う。追加は `blood pkg add ui --allow-ffi --allow-callback blood_ui_live_relayout_cb`。

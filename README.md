@@ -17,6 +17,7 @@
 | [`bench/`](bench/) | 同じ処理を Blood と Rust で書いたベンチマーク |
 | [`gpu/`](gpu/) | GPU 描画のベンチマーク（公式の `ui` パッケージを使う） |
 | [`kit/`](kit/README.md) | AI に書かせるための雛形と、編集のたびに検査するフック |
+| [`expense/`](expense/README.md) | AI は CLI、人は画面から使う道具の見本と、操作コストの比較 |
 | [`results/`](results/) | バージョンごとの計測結果 |
 | [`wiki/`](wiki/index.md) | AI に読ませる資料。確認済みのことだけを書く |
 | [`skills/blood-handson/`](skills/blood-handson/SKILL.md) | エージェント用の skill |
@@ -66,6 +67,11 @@ cp -r skills/blood-handson ~/.claude/skills/
 | レイマーチング（並列） | 1.06 |
 
 GPU 描画（Direct3D 12、内蔵 GPU）は、三角形 1 万個の 1 フレームが約 8 ms だった。詳細は [wiki/graphics.md](wiki/graphics.md) にある。
+
+## 画面操作と CLI 操作の比較
+
+同じ作業を AI にさせると、画面操作の費用は CLI の 2.7 倍、ターン数は 2.4 倍だった（Haiku 5.5、自作の小さなアプリ）。
+条件は [計測結果](results/0.0.26/ops.md)、作り方は [wiki/agent-cli.md](wiki/agent-cli.md) にある。
 
 ## バージョンを上げる
 

@@ -17,6 +17,7 @@ verified: 2026-12-30
 | 速い書き方、遅い書き方、開発ループの速さ | [performance.md](performance.md) |
 | CPU と GPU での描画、`ui` の使いどころ | [graphics.md](graphics.md) |
 | AI に書かせるプロジェクトの作り方 | [kit/README.md](../kit/README.md) |
+| AI が操作する CLI の作り方 | [agent-cli.md](agent-cli.md) |
 | 対象バージョンと更新手順 | [versions.md](versions.md) |
 
 各ページの frontmatter の `blood` は、内容を確認したコンパイラのバージョンを表す。

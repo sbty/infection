@@ -1,0 +1,8 @@
+/// Expense approval as a command an AI agent can drive. Independent of the root package.
+Package {
+    name: "expense"
+    version: "0.1.0"
+    toolchain: "0.0.26"
+    entry: "expense.main"
+    caps: [.Env, .Fs, .Stdio]
+}
